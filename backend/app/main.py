@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Any
 import os
 import secrets
+import hashlib
 
 import httpx
 from fastapi import FastAPI, Depends, Header, HTTPException, Query
@@ -65,9 +66,25 @@ async def db_request(method: str, table: str, *, params: dict[str, str] | None =
         raise HTTPException(response.status_code, f"Database request failed: {response.text[:400]}")
     return response.json() if response.content else []
 
-async def current_user(authorization: str | None = Header(default=None)):
+async def current_user(authorization: str | None = Header(default=None), x_api_key: str | None = Header(default=None)):
+    if x_api_key:
+        if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+            raise HTTPException(503, "API key authentication is not configured.")
+        key_hash = hashlib.sha256(x_api_key.encode("utf-8")).hexdigest()
+        keys = await db_request("GET", "api_keys", params={"key_hash": f"eq.{key_hash}", "revoked_at": "is.null", "select": "id,user_id,expires_at", "limit": "1"})
+        if not keys:
+            raise HTTPException(401, "Invalid or revoked API key.")
+        key = keys[0]
+        if key.get("expires_at") and datetime.fromisoformat(key["expires_at"].replace("Z", "+00:00")) <= datetime.now(timezone.utc):
+            raise HTTPException(401, "API key has expired.")
+        profiles = await db_request("GET", "profiles", params={"id": f"eq.{key['user_id']}", "select": "id,role,plant_id,full_name", "limit": "1"})
+        if not profiles:
+            raise HTTPException(403, "API key owner profile is unavailable.")
+        profile = profiles[0]
+        await db_request("PATCH", "api_keys", params={"id": f"eq.{key['id']}"}, body={"last_used_at": datetime.now(timezone.utc).isoformat()})
+        return {"id": profile["id"], "role": profile["role"], "plant_id": profile.get("plant_id"), "full_name": profile.get("full_name"), "auth_method": "api_key"}
     if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(401, "Sign in required. Send a Supabase access token.")
+        raise HTTPException(401, "Sign in with a Supabase access token or send X-API-Key.")
     if not SUPABASE_URL or not SUPABASE_ANON_KEY:
         raise HTTPException(503, "Authentication is not configured.")
     token = authorization.split(" ", 1)[1]
@@ -78,7 +95,7 @@ async def current_user(authorization: str | None = Header(default=None)):
     user = response.json()
     profiles = await db_request("GET", "profiles", params={"id":f"eq.{user['id']}","select":"id,role,plant_id,full_name"})
     profile = profiles[0] if profiles else {"id":user["id"],"role":"operator","plant_id":None}
-    return {"id":user["id"],"email":user.get("email"),"role":profile["role"],"plant_id":profile.get("plant_id"),"full_name":profile.get("full_name")}
+    return {"id":user["id"],"email":user.get("email"),"role":profile["role"],"plant_id":profile.get("plant_id"),"full_name":profile.get("full_name"),"auth_method":"supabase"}
 
 async def ensure_asset_access(user: dict, equipment_id: str):
     if user["role"] in ("owner", "admin"):
@@ -112,6 +129,36 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status":"ok","database_configured":bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY),"auth_configured":bool(SUPABASE_URL and SUPABASE_ANON_KEY),"timestamp":datetime.now(timezone.utc).isoformat()}
+
+class APIKeyIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    expires_in_days: int | None = Field(default=90, ge=1, le=365)
+
+@app.get("/api/v1/keys")
+async def list_api_keys(user=Depends(current_user)):
+    if user.get("auth_method") != "supabase":
+        raise HTTPException(403, "Sign in with your account to manage API keys.")
+    return await db_request("GET", "api_keys", params={"user_id": f"eq.{user['id']}", "select": "id,name,key_prefix,last_four,last_used_at,expires_at,revoked_at,created_at", "order": "created_at.desc"})
+
+@app.post("/api/v1/keys")
+async def create_api_key(payload: APIKeyIn, user=Depends(current_user)):
+    if user.get("auth_method") != "supabase":
+        raise HTTPException(403, "Sign in with your account to create API keys.")
+    raw_key = "vx_live_" + secrets.token_urlsafe(32)
+    key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=payload.expires_in_days)).isoformat() if payload.expires_in_days else None
+    rows = await db_request("POST", "api_keys", body={"user_id": user["id"], "name": payload.name, "key_prefix": raw_key[:15], "key_hash": key_hash, "last_four": raw_key[-4:], "expires_at": expires_at})
+    saved = rows[0] if rows else {}
+    return {"id": saved.get("id"), "name": payload.name, "api_key": raw_key, "key_prefix": raw_key[:15], "last_four": raw_key[-4:], "expires_at": expires_at, "warning": "Copy this key now. It will not be shown again."}
+
+@app.delete("/api/v1/keys/{key_id}")
+async def revoke_api_key(key_id: str, user=Depends(current_user)):
+    if user.get("auth_method") != "supabase":
+        raise HTTPException(403, "Sign in with your account to revoke API keys.")
+    rows = await db_request("PATCH", "api_keys", params={"id": f"eq.{key_id}", "user_id": f"eq.{user['id']}", "revoked_at": "is.null"}, body={"revoked_at": datetime.now(timezone.utc).isoformat()})
+    if not rows:
+        raise HTTPException(404, "API key not found or already revoked.")
+    return {"revoked": True, "id": key_id}
 
 @app.get("/api/v1/me")
 async def me(user=Depends(current_user)):
