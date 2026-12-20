@@ -4,6 +4,11 @@
 
 An industrial asset-monitoring platform with a React dashboard, FastAPI backend foundation and Supabase/PostgreSQL data model.
 
+## Live website
+**[Open VEXORIANT Industrial AI](https://vexoriant-industrial-ai.vercel.app)**
+
+GitHub repository: [dhayanithin2007/vexoriant-industrial-ai](https://github.com/dhayanithin2007/vexoriant-industrial-ai)
+
 ## V1–V7 roadmap
 See [docs/ROADMAP_V1_V7.md](docs/ROADMAP_V1_V7.md) for the complete staged scope.
 
