@@ -42,7 +42,7 @@ export default function AuthGate() {
     else setMessage('Secure session established.');
   }
 
-  if (session) return <><App /><button className="auth-logout" onClick={() => supabase?.auth.signOut()}>Sign out · {session.user.email}</button></>;
+  if (session) return <><App accessToken={session.access_token} /><button className="auth-logout" onClick={() => supabase?.auth.signOut()}>Sign out · {session.user.email}</button></>;
 
   return <div className="auth-screen"><form className="auth-card" onSubmit={submit}>
     <div className="auth-mark">V</div><div className="auth-eyebrow">VEXORIANT TECHNOLOGIES</div>
