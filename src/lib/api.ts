@@ -20,6 +20,7 @@ export const industrialApi = {
   health: () => apiRequest<{ status: string; database_configured: boolean; auth_configured: boolean }>('/api/health'),
   me: (token: string) => apiRequest<{ id: string; email?: string; role: string }>('/api/v1/me', token),
   equipment: (token: string) => apiRequest<unknown[]>('/api/v1/equipment', token),
+  snapshot: (token: string) => apiRequest<Array<{ id: string; name: string; asset_type: string; location?: string; temperature_limit_c?: number; vibration_limit_mm_s?: number; latest_telemetry: { temperature_c: number; vibration_mm_s: number; current_a?: number | null; voltage_v?: number | null; recorded_at: string; source?: string } | null }>>('/api/v1/monitoring/snapshot', token),
   alerts: (token: string) => apiRequest<unknown[]>('/api/v1/alerts', token),
   maintenance: (token: string) => apiRequest<unknown[]>('/api/v1/maintenance', token),
   summary: (token: string) => apiRequest<Record<string, number>>('/api/v1/analytics/summary', token),
