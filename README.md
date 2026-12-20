@@ -74,3 +74,19 @@ Send JSON to `POST /api/v1/ingest/telemetry` with header `X-Ingest-Key: YOUR_ING
 - Do not connect industrial control actions or write commands to PLCs from this dashboard. Use read-only monitoring and a safety-reviewed OT gateway.
 - The backend service-role key and ingestion key must never be exposed in frontend code or committed to Git.
 - Before production, complete plant-scope authorization tests, rate limiting, automated tests, monitoring, backup/restore drills, retention policy and a security review.
+
+
+## Live telemetry activation
+
+The dashboard now has an authenticated monitoring-snapshot integration. When the FastAPI service, Supabase database and a signed-in user are configured, the frontend requests the latest stored reading for each authorised asset every 5 seconds. If the backend or sensor data is unavailable, the interface explicitly stays in DEMO SIMULATION mode instead of presenting generated values as real sensor readings.
+
+### Required deployment configuration
+1. Create a Supabase project and run supabase/migrations/001_initial_schema.sql in its SQL Editor.
+2. Deploy the FastAPI service using backend/render.yaml from the repository. Configure SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, INGEST_API_KEY and CORS_ORIGINS as private service environment variables.
+3. In Vercel project settings, add VITE_API_URL (the deployed API base URL), VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production and Preview, then redeploy.
+4. Create the first Supabase Auth account, create a plant and equipment records, then assign the account a role and plant in public.profiles.
+5. Connect a read-only sensor gateway to POST /api/v1/ingest/telemetry using the private X-Ingest-Key. Send validated readings with the equipment UUID and timestamp.
+
+The API health endpoint reports whether database and authentication configuration is present. The dashboard switches to live sensor mode only after it receives stored telemetry through the authenticated snapshot endpoint. No physical sensor, PLC or gateway is included in this repository, so real-world readings begin only after that equipment is installed and configured.
+
+The 5-second refresh is near-real-time polling, not a hard real-time control system. This platform is for read-only monitoring; never use it to issue safety-critical PLC commands. The anomaly check remains a transparent threshold baseline, not a trained predictive-failure model.
