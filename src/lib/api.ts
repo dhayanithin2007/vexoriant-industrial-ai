@@ -17,7 +17,7 @@ export async function apiRequest<T>(path: string, accessToken?: string, init: Re
 }
 
 export const industrialApi = {
-  health: () => apiRequest<{ status: string; database_configured: boolean; auth_configured: boolean }>('/health'),
+  health: () => apiRequest<{ status: string; database_configured: boolean; auth_configured: boolean }>('/api/health'),
   me: (token: string) => apiRequest<{ id: string; email?: string; role: string }>('/api/v1/me', token),
   equipment: (token: string) => apiRequest<unknown[]>('/api/v1/equipment', token),
   alerts: (token: string) => apiRequest<unknown[]>('/api/v1/alerts', token),

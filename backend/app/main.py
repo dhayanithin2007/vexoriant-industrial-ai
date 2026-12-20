@@ -108,6 +108,7 @@ def require_roles(*roles):
 async def root():
     return {"service":"VEXORIANT Industrial AI API","version":"1.0.0","docs":"/docs","health":"/health"}
 
+@app.get("/api/health")
 @app.get("/health")
 async def health():
     return {"status":"ok","database_configured":bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY),"auth_configured":bool(SUPABASE_URL and SUPABASE_ANON_KEY),"timestamp":datetime.now(timezone.utc).isoformat()}
