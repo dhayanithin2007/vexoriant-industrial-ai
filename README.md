@@ -2,33 +2,70 @@
 
 **Smart Industries. Predictive Intelligence.**
 
-An industrial IoT monitoring and predictive-maintenance dashboard built with React, TypeScript and Vite.
+An industrial asset-monitoring platform with a React dashboard, FastAPI backend foundation and Supabase/PostgreSQL data model.
 
-## Features
-- Industrial overview with equipment health KPIs
-- Live simulated telemetry for motors, transformers, pumps and compressors
-- Temperature, vibration, current and voltage monitoring
-- Threshold-based condition classification and operator recommendations
-- Equipment search, alert centre and CSV report export
-- Responsive dark industrial interface
-- Analytics trend chart
+## V1–V7 roadmap
+See [docs/ROADMAP_V1_V7.md](docs/ROADMAP_V1_V7.md) for the complete staged scope.
 
-## Run locally
+| Version | Scope |
+|---|---|
+| V1 | Core dashboard, plant/equipment foundation, auth and API |
+| V2 | Sensor ingestion and time-series telemetry |
+| V3 | Anomaly detection and condition intelligence |
+| V4 | Maintenance work orders and assignments |
+| V5 | Analytics, history and reporting foundations |
+| V6 | Alert rules, acknowledgement and integrations |
+| V7 | Multi-plant roles, audit foundation and production hardening |
+
+## Frontend
 ```bash
 npm install
+cp .env.example .env
 npm run dev
-``
+```
+Set `VITE_API_URL` to the deployed FastAPI base URL. The current dashboard still includes a local simulated-data mode; the API client in `src/lib/api.ts` is the integration layer for authenticated pages.
 
-## Production build
+## Backend
 ```bash
-npm run build
-npm run preview
-``
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+# Copy .env.example to .env and set the secrets
+uvicorn app.main:app --reload --port 8000
+```
+API docs: `http://localhost:8000/docs`; health check: `http://localhost:8000/health`.
 
-## Deploy to Vercel
-Import this repository into Vercel. Select **Vite** as the framework preset, use `npm run build` as the build command and `dist` as the output directory. No environment variables are required for the demo.
+## Database and authentication
+1. Create a Supabase project.
+2. Run [supabase/migrations/001_initial_schema.sql](supabase/migrations/001_initial_schema.sql) in the Supabase SQL editor.
+3. Set backend environment variables from [backend/.env.example](backend/.env.example).
+4. Set frontend variables from [.env.example](.env.example).
+5. Create the first user in Supabase Auth and assign an appropriate role/plant in `public.profiles`.
 
-## Important demo limitation
-This starter version uses generated demo telemetry and transparent threshold rules. It is not connected to physical PLC/SCADA/IoT devices and does not contain a trained failure-prediction model. Before operational use, integrate authenticated sensor ingestion, validated plant data, model evaluation, access controls and safety-reviewed alert workflows.
+## Sensor ingestion
+Send JSON to `POST /api/v1/ingest/telemetry` with header `X-Ingest-Key: YOUR_INGEST_API_KEY`:
+```json
+{
+  "equipment_id": "SUPABASE_EQUIPMENT_UUID",
+  "temperature_c": 72.5,
+  "vibration_mm_s": 2.4,
+  "current_a": 11.8,
+  "voltage_v": 415,
+  "source": "edge-gateway"
+}
+```
 
-Created for the VEXORIANT project portfolio.
+## Deployment
+- Frontend: Vercel (Vite build: `npm run build`, output: `dist`).
+- Backend: Docker host. A Render blueprint is provided at `backend/render.yaml`.
+- Database/Auth: Supabase.
+- Configure `CORS_ORIGINS` with the exact frontend domain.
+
+## Important limitations and safety
+- Existing browser dashboard telemetry is simulated until the UI is connected to a real sensor gateway/API.
+- The current anomaly endpoint is an explainable threshold baseline, **not a trained predictive-failure model**. Do not use it for safety-critical decisions.
+- Do not connect industrial control actions or write commands to PLCs from this dashboard. Use read-only monitoring and a safety-reviewed OT gateway.
+- The backend service-role key and ingestion key must never be exposed in frontend code or committed to Git.
+- Before production, complete plant-scope authorization tests, rate limiting, automated tests, monitoring, backup/restore drills, retention policy and a security review.
