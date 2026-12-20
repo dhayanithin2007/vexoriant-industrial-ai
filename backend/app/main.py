@@ -262,3 +262,22 @@ async def create_alert_rule(payload: AlertRuleIn, user=Depends(require_roles("ow
 @app.get("/api/v1/audit")
 async def audit_log(limit: int = Query(default=100, ge=1, le=500), user=Depends(require_roles("owner","admin"))):
     return await db_request("GET","audit_logs",params={"select":"*","order":"created_at.desc","limit":str(limit)})
+
+@app.get("/api/v1/monitoring/snapshot")
+async def monitoring_snapshot(user=Depends(current_user)):
+    """Return each authorised asset with its newest stored sensor reading."""
+    assets = await list_equipment(user)
+    snapshot = []
+    for asset in assets:
+        readings = await db_request(
+            "GET",
+            "telemetry",
+            params={
+                "select": "temperature_c,vibration_mm_s,current_a,voltage_v,pressure_bar,recorded_at,source",
+                "equipment_id": f"eq.{asset['id']}",
+                "order": "recorded_at.desc",
+                "limit": "1",
+            },
+        )
+        snapshot.append({**asset, "latest_telemetry": readings[0] if readings else None})
+    return snapshot
