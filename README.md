@@ -90,3 +90,7 @@ The dashboard now has an authenticated monitoring-snapshot integration. When the
 The API health endpoint reports whether database and authentication configuration is present. The dashboard switches to live sensor mode only after it receives stored telemetry through the authenticated snapshot endpoint. No physical sensor, PLC or gateway is included in this repository, so real-world readings begin only after that equipment is installed and configured.
 
 The 5-second refresh is near-real-time polling, not a hard real-time control system. This platform is for read-only monitoring; never use it to issue safety-critical PLC commands. The anomaly check remains a transparent threshold baseline, not a trained predictive-failure model.
+
+
+## API key management
+Personal API keys can be created, listed and revoked through the authenticated backend. Keys are returned only once and stored as SHA-256 hashes. See [docs/API_KEYS.md](docs/API_KEYS.md) for the setup and request examples.
