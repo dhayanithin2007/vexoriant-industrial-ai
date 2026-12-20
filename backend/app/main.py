@@ -116,6 +116,23 @@ async def health():
 async def me(user=Depends(current_user)):
     return user
 
+@app.get("/api/v1/plants")
+async def list_plants(user=Depends(current_user)):
+    if user["role"] in ("owner","admin"):
+        return await db_request("GET","plants",params={"select":"*","order":"created_at.desc"})
+    if not user.get("plant_id"): return []
+    return await db_request("GET","plants",params={"id":f"eq.{user['plant_id']}","select":"*"})
+
+class PlantIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    site_code: str | None = Field(default=None, max_length=40)
+    timezone: str = "Asia/Kolkata"
+
+@app.post("/api/v1/plants")
+async def create_plant(payload: PlantIn, user=Depends(require_roles("owner","admin"))):
+    rows=await db_request("POST","plants",body=payload.model_dump())
+    return rows[0] if rows else payload.model_dump()
+
 @app.get("/api/v1/equipment")
 async def list_equipment(user=Depends(current_user), plant_id: str | None = None):
     filters={"select":"*","order":"created_at.desc"}
@@ -129,7 +146,12 @@ async def list_equipment(user=Depends(current_user), plant_id: str | None = None
 @app.post("/api/v1/equipment")
 async def create_equipment(payload: EquipmentIn, user=Depends(require_roles("owner","admin","engineer"))):
     data=payload.model_dump()
-    data.update({"created_by":user["id"],"plant_id":data.get("plant_id") or user.get("plant_id")})
+    if user["role"] not in ("owner","admin"):
+        if not user.get("plant_id"): raise HTTPException(403,"Your profile is not assigned to a plant.")
+        data["plant_id"]=user["plant_id"]
+    else:
+        data["plant_id"]=data.get("plant_id") or user.get("plant_id")
+    data.update({"created_by":user["id"]})
     rows=await db_request("POST","equipment",body=data)
     return rows[0] if rows else data
 
@@ -152,10 +174,13 @@ async def ingest_telemetry(payload: TelemetryIn, x_ingest_key: str | None = Head
     asset=equipment[0]
     temp_limit=asset.get("temperature_limit_c") or 85
     vib_limit=asset.get("vibration_limit_mm_s") or 6
-    if payload.temperature_c >= temp_limit or payload.vibration_mm_s >= vib_limit:
-        severity="critical" if payload.temperature_c >= temp_limit*1.1 or payload.vibration_mm_s >= vib_limit*1.25 else "warning"
+    exceeded = payload.temperature_c >= temp_limit or payload.vibration_mm_s >= vib_limit
+    severity = "critical" if payload.temperature_c >= temp_limit*1.1 or payload.vibration_mm_s >= vib_limit*1.25 else "warning"
+    asset_status = "critical" if exceeded and severity == "critical" else "warning" if exceeded else "healthy"
+    await db_request("PATCH","equipment",params={"id":f"eq.{payload.equipment_id}"},body={"status":asset_status,"updated_at":datetime.now(timezone.utc).isoformat()})
+    if exceeded:
         await db_request("POST","alerts",body={"equipment_id":payload.equipment_id,"severity":severity,"title":f"Sensor threshold exceeded: {asset['name']}","message":f"Temperature {payload.temperature_c}°C (limit {temp_limit}°C), vibration {payload.vibration_mm_s} mm/s (limit {vib_limit} mm/s).","status":"open","source":"threshold_engine"})
-    return {"accepted":True,"telemetry":row}
+    return {"accepted":True,"equipment_status":asset_status,"telemetry":row}
 
 @app.get("/api/v1/alerts")
 async def list_alerts(status: str | None = None, limit: int = Query(default=100, ge=1, le=500), user=Depends(current_user)):
@@ -168,7 +193,7 @@ async def list_alerts(status: str | None = None, limit: int = Query(default=100,
     return await db_request("GET","alerts",params=params)
 
 @app.patch("/api/v1/alerts/{alert_id}/acknowledge")
-async def acknowledge_alert(alert_id: str, user=Depends(current_user)):
+async def acknowledge_alert(alert_id: str, user=Depends(require_roles("owner","admin","engineer","technician","operator"))):
     existing=await db_request("GET","alerts",params={"id":f"eq.{alert_id}","select":"id,equipment_id"})
     if not existing: raise HTTPException(404,"Alert not found.")
     await ensure_asset_access(user, existing[0]["equipment_id"])
