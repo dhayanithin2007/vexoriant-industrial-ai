@@ -8,8 +8,8 @@ create or replace function public.upsert_threshold_alert(
 )
 returns jsonb
 language plpgsql
-security definer
-set search_path = public
+security invoker
+set search_path = ''
 as $$
 declare
   existing_alert_id uuid;
@@ -20,7 +20,7 @@ begin
     raise exception 'Unsupported threshold alert severity';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(p_equipment_id::text, 0));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_equipment_id::text, 0));
 
   select id
     into existing_alert_id
