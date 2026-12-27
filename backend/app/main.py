@@ -311,9 +311,9 @@ async def audit_log(limit: int = Query(default=100, ge=1, le=500), user=Depends(
     return await db_request("GET","audit_logs",params={"select":"*","order":"created_at.desc","limit":str(limit)})
 
 @app.get("/api/v1/monitoring/snapshot")
-async def monitoring_snapshot(user=Depends(current_user)):
+async def monitoring_snapshot(plant_id: str | None = None, user=Depends(current_user)):
     """Return each authorised asset with its newest stored sensor reading."""
-    assets = await list_equipment(user)
+    assets = await list_equipment(user, plant_id)
     snapshot = []
     for asset in assets:
         readings = await db_request(
