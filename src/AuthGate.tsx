@@ -52,11 +52,11 @@ export default function AuthGate() {
     <p>Secure access to your industrial monitoring workspace.</p>
     {!resetMode && mode === 'signup' && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} required placeholder="Your name"/></label>}
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="name@company.com"/></label>
-    {!resetMode && <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>
+    {!resetMode && <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>}
     {message && <div className="auth-message">{message}</div>}
     <button className="auth-submit" disabled={busy}>{busy ? 'Please wait…' : resetMode ? 'Send reset email' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
     {mode==='signin'&&!resetMode&&<button type="button" className="auth-switch" onClick={()=>setResetMode(true)}>Forgot password?</button>}
-    {resetMode&&<button type="button" className="auth-switch" onClick={()=>setResetMode(false)}>Back to sign in</button>
+    {resetMode&&<button type="button" className="auth-switch" onClick={()=>setResetMode(false)}>Back to sign in</button>}
     <button type="button" className="auth-switch" onClick={()=>{setResetMode(false);setMode(mode==='signin'?'signup':'signin');setMessage('')}}>{mode==='signin'?'New to VEXORIANT? Create an account':'Already registered? Sign in'}</button>
   </form></div>;
 }
