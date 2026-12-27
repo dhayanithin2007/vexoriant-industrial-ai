@@ -15,3 +15,44 @@
 .auth-logout{position:fixed;right:18px;bottom:18px;z-index:10;border:1px solid #36536a;border-radius:8px;background:#102237;color:#b9d2e4;padding:9px 12px;font-size:10px;cursor:pointer;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 
 .plant-workspace{gap:6px}.plant-workspace select{min-width:0;flex:1;width:100%;border:0;outline:0;background:transparent;color:#b4c2d3;font-size:9px;letter-spacing:.6px}.plant-workspace select:disabled{opacity:.8}.plant-workspace option{background:#0e1b2b;color:#e8eef7}.plant-workspace button{border:1px solid #2b987d;background:#15382f;color:#6cdbba;border-radius:5px;width:23px;height:23px;cursor:pointer}.profile-signout{margin-left:auto;background:#182b3e;border:1px solid #34485f;color:#9fc8dc;border-radius:5px;padding:5px 7px;font-size:9px;cursor:pointer}.account-switch{border:0;cursor:pointer}.register-row{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #1c2b3d}.register-row b,.register-row span{display:block}.register-row b{font-size:11px}.register-row span,.register-row small{font-size:9px;color:#8192a6;margin-top:4px}.settings-page{padding:22px}.settings-page h2{font-size:16px}.settings-page p{font-size:11px;color:#9aabbd;margin:13px 0}.settings-page p b{color:#d9e5f0}
+
+
+/* VEXORIANT INDUSTRIAL AI — FUTURE COMMAND-CENTER MOTION */
+:root{--future-ease:cubic-bezier(.2,.75,.25,1);--future-cyan:#4edfc0;--future-blue:#57b9f5}
+html{scroll-behavior:smooth}
+body{isolation:isolate;position:relative;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.34;background-image:linear-gradient(rgba(74,174,193,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(74,174,193,.055) 1px,transparent 1px),radial-gradient(ellipse at 85% 4%,rgba(37,145,171,.18),transparent 34%),radial-gradient(ellipse at 10% 90%,rgba(31,166,131,.12),transparent 38%);background-size:44px 44px,44px 44px,auto,auto;mask-image:linear-gradient(to bottom,#000 0%,#000 70%,transparent 100%)}
+button,a{transition:transform .22s var(--future-ease),border-color .22s ease,background-color .22s ease,box-shadow .22s ease,color .22s ease}
+button:active:not(:disabled){transform:scale(.975)}
+.main{position:relative}
+.topbar{position:sticky;top:0;z-index:4;backdrop-filter:blur(18px);background:rgba(11,23,37,.82);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(78,223,192,.48),rgba(87,185,245,.25),transparent);background-size:200% 100%;animation:future-line 8s linear infinite}
+@keyframes future-line{to{background-position:200% 0}}
+@keyframes future-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes future-pulse{0%,100%{box-shadow:0 0 0 3px rgba(57,201,159,.10),0 0 0 rgba(57,201,159,0)}50%{box-shadow:0 0 0 7px rgba(57,201,159,.025),0 0 18px rgba(57,201,159,.12)}}
+@keyframes future-sweep{0%{background-position:180% 0}100%{background-position:-180% 0}}
+@keyframes future-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.content>.page-heading{animation:future-enter .55s var(--future-ease) both}
+.stats-grid>.stat-card,.charts-grid>.panel,.equipment-grid>.panel,.content>.panel,.content>.ai-page{animation:future-enter .65s var(--future-ease) both}
+.stats-grid>.stat-card:nth-child(2){animation-delay:.07s}.stats-grid>.stat-card:nth-child(3){animation-delay:.14s}.stats-grid>.stat-card:nth-child(4){animation-delay:.21s}
+.stat-card,.panel,.ai-cards>div{transition:transform .28s var(--future-ease),border-color .28s ease,box-shadow .28s ease,background .28s ease}
+.stat-card:hover,.panel:hover,.ai-cards>div:hover{transform:translateY(-3px);border-color:rgba(78,223,192,.35);box-shadow:0 16px 42px rgba(0,0,0,.22),0 0 25px rgba(78,223,192,.055)}
+.stat-icon{transition:transform .28s var(--future-ease),box-shadow .28s ease}
+.stat-card:hover .stat-icon{transform:translateY(-2px) scale(1.07);box-shadow:0 0 18px rgba(78,223,192,.13)}
+.nav-item{transition:transform .2s var(--future-ease),background .2s ease,color .2s ease}
+.nav-item:hover{transform:translateX(4px)}
+.nav-item.active{box-shadow:inset 2px 0 var(--future-cyan),0 0 20px rgba(78,223,192,.055)}
+.brand-mark{animation:future-float 5s ease-in-out infinite;box-shadow:0 0 22px rgba(78,223,192,.12)}
+.pulse{animation:future-pulse 2.2s ease-in-out infinite}
+.btn.primary,.auth-submit{box-shadow:0 5px 20px rgba(43,184,145,.14)}
+.btn.primary:hover,.auth-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 9px 26px rgba(43,184,145,.23)}
+.machine-row,.alert-row,.register-row{transition:background .2s ease,border-color .2s ease}
+.machine-row:hover,.alert-row:hover,.register-row:hover{background:rgba(78,223,192,.035)}
+.chart-panel .recharts-wrapper{filter:drop-shadow(0 0 7px rgba(78,223,192,.09))}
+.health-ring{filter:drop-shadow(0 0 13px rgba(78,223,192,.12))}
+.api-pill.connected{box-shadow:0 0 15px rgba(78,223,192,.09)}
+.empty-state{animation:future-enter .5s var(--future-ease) both}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(78,223,192,.09)}
+::selection{background:rgba(78,223,192,.25);color:#fff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
