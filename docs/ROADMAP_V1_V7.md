@@ -1,5 +1,7 @@
 # VEXORIANT Industrial AI — V1 to V7
 
+> This document tracks the current foundation. The forward-looking product vision and release exit criteria live in [FUTURE_PLATFORM.md](FUTURE_PLATFORM.md). Proposed capabilities are not represented as shipped features.
+
 ## V1 — Core platform
 - Industrial dashboard, equipment register, plant workspace and responsive layout.
 - Supabase Auth foundation, user profiles and role model.
