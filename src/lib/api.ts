@@ -20,7 +20,7 @@ export type Plant = { id:string; name:string; site_code?:string|null; timezone?:
 export type EquipmentAsset = { id:string; name:string; asset_type:string; location?:string|null; serial_number?:string|null; plant_id?:string|null; temperature_limit_c?:number; vibration_limit_mm_s?:number };
 export const industrialApi = {
   health: () => apiRequest<{ status: string; database_configured: boolean; auth_configured: boolean }>('/api/health'),
-  me: (token: string) => apiRequest<{ id: string; email?: string; role: string }>('/api/v1/me', token),
+  me: (token: string) => apiRequest<{ id: string; email?: string; full_name?: string; role: string; plant_id?: string | null }>('/api/v1/me', token),
   equipment: (token: string, plantId?: string) => apiRequest<EquipmentAsset[]>(`/api/v1/equipment${plantId ? `?plant_id=${encodeURIComponent(plantId)}` : ''}`, token),
   plants: (token: string) => apiRequest<Plant[]>('/api/v1/plants', token),
   createPlant: (token: string, payload: {name:string;site_code?:string;timezone?:string}) => apiRequest<Plant>('/api/v1/plants', token, {method:'POST',body:JSON.stringify(payload)}),
