@@ -56,3 +56,5 @@ input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
 input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(78,223,192,.09)}
 ::selection{background:rgba(78,223,192,.25);color:#fff}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.chart-loading{height:210px;display:grid;place-items:center;color:#71869d;font-size:10px;letter-spacing:.5px}
