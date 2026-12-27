@@ -9,8 +9,11 @@ An industrial asset-monitoring platform with a React dashboard, FastAPI backend 
 
 GitHub repository: [dhayanithin2007/vexoriant-industrial-ai](https://github.com/dhayanithin2007/vexoriant-industrial-ai)
 
+## Product direction
+The long-term product blueprint is documented in [docs/FUTURE_PLATFORM.md](docs/FUTURE_PLATFORM.md): a trustworthy industrial control tower for asset intelligence, maintenance, energy and multi-site operations.
+
 ## V1–V7 roadmap
-See [docs/ROADMAP_V1_V7.md](docs/ROADMAP_V1_V7.md) for the complete staged scope.
+See [docs/ROADMAP_V1_V7.md](docs/ROADMAP_V1_V7.md) for the current implementation stages. The future platform blueprint separates shipped foundations from proposed capabilities.
 
 | Version | Scope |
 |---|---|
