@@ -40,7 +40,7 @@ export default function AuthGate() {
     setBusy(false);
     if (result.error) setMessage(result.error.message);
     else if (resetMode) { setMessage('Password reset email sent if this account exists.'); setResetMode(false); }
-    else if (mode === 'signup' && !result.data.session) setMessage('Account created. Check your email to confirm your address, then sign in.');
+    else if (mode === 'signup' && !resetMode) setMessage('Account created. Check your email for any confirmation request, then sign in.');
     else setMessage('Secure session established.');
   }
 
