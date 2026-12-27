@@ -14,6 +14,7 @@ export default function AuthGate() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
+  const [resetMode, setResetMode] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -33,26 +34,29 @@ export default function AuthGate() {
     event.preventDefault();
     if (!supabase) return;
     setBusy(true); setMessage('');
-    const result = mode === 'signin'
+    const result = resetMode ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin }) : mode === 'signin'
       ? await supabase.auth.signInWithPassword({ email, password })
       : await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });
     setBusy(false);
     if (result.error) setMessage(result.error.message);
+    else if (resetMode) { setMessage('Password reset email sent if this account exists.'); setResetMode(false); }
     else if (mode === 'signup' && !result.data.session) setMessage('Account created. Check your email to confirm your address, then sign in.');
     else setMessage('Secure session established.');
   }
 
-  if (session) return <><App accessToken={session.access_token} /><button className="auth-logout" onClick={() => supabase?.auth.signOut()}>Sign out · {session.user.email}</button></>;
+  if (session) return <App accessToken={session.access_token} onSignOut={() => { void supabase?.auth.signOut(); setEmail(''); setPassword(''); setMessage(''); setMode('signin'); }} />;
 
   return <div className="auth-screen"><form className="auth-card" onSubmit={submit}>
     <div className="auth-mark">V</div><div className="auth-eyebrow">VEXORIANT TECHNOLOGIES</div>
-    <h1>{mode === 'signin' ? 'Welcome back' : 'Create your workspace account'}</h1>
+    <h1>{resetMode ? 'Reset your password' : mode === 'signin' ? 'Welcome back' : 'Create your workspace account'}</h1>
     <p>Secure access to your industrial monitoring workspace.</p>
-    {mode === 'signup' && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} required placeholder="Your name"/></label>}
+    {!resetMode && mode === 'signup' && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} required placeholder="Your name"/></label>}
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="name@company.com"/></label>
-    <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>
+    {!resetMode && <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>
     {message && <div className="auth-message">{message}</div>}
-    <button className="auth-submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
-    <button type="button" className="auth-switch" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setMessage('')}}>{mode==='signin'?'New to VEXORIANT? Create an account':'Already registered? Sign in'}</button>
+    <button className="auth-submit" disabled={busy}>{busy ? 'Please wait…' : resetMode ? 'Send reset email' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
+    {mode==='signin'&&!resetMode&&<button type="button" className="auth-switch" onClick={()=>setResetMode(true)}>Forgot password?</button>}
+    {resetMode&&<button type="button" className="auth-switch" onClick={()=>setResetMode(false)}>Back to sign in</button>
+    <button type="button" className="auth-switch" onClick={()=>{setResetMode(false);setMode(mode==='signin'?'signup':'signin');setMessage('')}}>{mode==='signin'?'New to VEXORIANT? Create an account':'Already registered? Sign in'}</button>
   </form></div>;
 }
