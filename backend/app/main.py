@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Any
 import os
@@ -226,9 +227,24 @@ async def ingest_telemetry(payload: TelemetryIn, x_ingest_key: str | None = Head
     severity = "critical" if payload.temperature_c >= temp_limit*1.1 or payload.vibration_mm_s >= vib_limit*1.25 else "warning"
     asset_status = "critical" if exceeded and severity == "critical" else "warning" if exceeded else "healthy"
     await db_request("PATCH","equipment",params={"id":f"eq.{payload.equipment_id}"},body={"status":asset_status,"updated_at":datetime.now(timezone.utc).isoformat()})
+    alert_event = None
     if exceeded:
-        await db_request("POST","alerts",body={"equipment_id":payload.equipment_id,"severity":severity,"title":f"Sensor threshold exceeded: {asset['name']}","message":f"Temperature {payload.temperature_c}°C (limit {temp_limit}°C), vibration {payload.vibration_mm_s} mm/s (limit {vib_limit} mm/s).","status":"open","source":"threshold_engine"})
-    return {"accepted":True,"equipment_status":asset_status,"telemetry":row}
+        # The database function serializes updates per asset and keeps one open
+        # threshold alert per asset, even when a gateway sends rapid samples.
+        alert_event = await db_request(
+            "POST",
+            "rpc/upsert_threshold_alert",
+            body={
+                "p_equipment_id": payload.equipment_id,
+                "p_severity": severity,
+                "p_title": f"Sensor threshold exceeded: {asset['name']}",
+                "p_message": (
+                    f"Temperature {payload.temperature_c}°C (limit {temp_limit}°C), "
+                    f"vibration {payload.vibration_mm_s} mm/s (limit {vib_limit} mm/s)."
+                ),
+            },
+        )
+    return {"accepted":True,"equipment_status":asset_status,"telemetry":row,"alert":alert_event}
 
 @app.get("/api/v1/alerts")
 async def list_alerts(status: str | None = None, limit: int = Query(default=100, ge=1, le=500), user=Depends(current_user)):
@@ -314,17 +330,22 @@ async def audit_log(limit: int = Query(default=100, ge=1, le=500), user=Depends(
 async def monitoring_snapshot(plant_id: str | None = None, user=Depends(current_user)):
     """Return each authorised asset with its newest stored sensor reading."""
     assets = await list_equipment(user, plant_id)
-    snapshot = []
-    for asset in assets:
-        readings = await db_request(
-            "GET",
-            "telemetry",
-            params={
-                "select": "temperature_c,vibration_mm_s,current_a,voltage_v,pressure_bar,recorded_at,source",
-                "equipment_id": f"eq.{asset['id']}",
-                "order": "recorded_at.desc",
-                "limit": "1",
-            },
-        )
-        snapshot.append({**asset, "latest_telemetry": readings[0] if readings else None})
-    return snapshot
+    semaphore = asyncio.Semaphore(8)
+
+    async def asset_snapshot(asset: dict):
+        # Bound concurrent database requests so large plants load faster
+        # without opening an unbounded number of upstream connections.
+        async with semaphore:
+            readings = await db_request(
+                "GET",
+                "telemetry",
+                params={
+                    "select": "temperature_c,vibration_mm_s,current_a,voltage_v,pressure_bar,recorded_at,source",
+                    "equipment_id": f"eq.{asset['id']}",
+                    "order": "recorded_at.desc",
+                    "limit": "1",
+                },
+            )
+        return {**asset, "latest_telemetry": readings[0] if readings else None}
+
+    return await asyncio.gather(*(asset_snapshot(asset) for asset in assets))
